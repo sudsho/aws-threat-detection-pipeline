@@ -1,0 +1,40 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.local
+.idea/
+.vscode/
+.ipynb_checkpoints/
+.DS_Store
+*.log
+*.pkl
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+.terraformrc
+terraform.rc
+.terraform.lock.hcl
+
+# Lambda build / packaging
+build/
+dist/
+*.zip
+layer/
+
+# Streamlit local secrets
+.streamlit/secrets.toml
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+_run_commits.py
