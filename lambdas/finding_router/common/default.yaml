@@ -1,0 +1,50 @@
+# Bundled fallback. The deploy script copies configs/default.yaml here at
+# package time so each Lambda zip carries its own copy.
+pipeline:
+  region: us-east-1
+  log_level: INFO
+
+finding_types:
+  "CryptoCurrency:EC2":
+    notify: true
+    auto_remediate: true
+    require_human_approval: false
+    severity_floor: 5.0
+    actions: [isolate_instance, snapshot_volumes]
+  "Recon:EC2/Portscan":
+    notify: true
+    auto_remediate: true
+    require_human_approval: true
+    severity_floor: 4.0
+    actions: [block_source_ip]
+  "UnauthorizedAccess:IAMUser":
+    notify: true
+    auto_remediate: false
+    require_human_approval: true
+    severity_floor: 3.0
+    actions: [disable_iam_access_key]
+  "Exfiltration:S3":
+    notify: true
+    auto_remediate: false
+    require_human_approval: true
+    severity_floor: 5.0
+    actions: [revoke_iam_session, tag_bucket_for_review]
+  "Trojan:EC2":
+    notify: true
+    auto_remediate: true
+    require_human_approval: true
+    severity_floor: 7.0
+    actions: [isolate_instance, snapshot_volumes]
+  "Backdoor:EC2":
+    notify: true
+    auto_remediate: true
+    require_human_approval: true
+    severity_floor: 7.0
+    actions: [isolate_instance]
+
+default:
+  notify: true
+  auto_remediate: false
+  require_human_approval: true
+  severity_floor: 4.0
+  actions: []
