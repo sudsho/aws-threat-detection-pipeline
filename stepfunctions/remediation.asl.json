@@ -1,0 +1,164 @@
+{
+  "Comment": "Threat finding remediation workflow. Enriches the finding, branches by type, optionally waits for human approval, then notifies.",
+  "StartAt": "EnrichFinding",
+  "States": {
+    "EnrichFinding": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${enrich_lambda_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "enriched.$": "$.Payload"
+      },
+      "ResultPath": "$.enrichment",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "NotifyOnError"
+        }
+      ],
+      "Next": "ChooseRemediation"
+    },
+
+    "ChooseRemediation": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.enrichment.enriched.policy.auto_remediate",
+          "BooleanEquals": true,
+          "Next": "AutoRemediate"
+        },
+        {
+          "Variable": "$.enrichment.enriched.policy.require_human_approval",
+          "BooleanEquals": true,
+          "Next": "WaitForHumanApproval"
+        }
+      ],
+      "Default": "NotifyAnalyst"
+    },
+
+    "AutoRemediate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${remediate_lambda_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "remediation.$": "$.Payload"
+      },
+      "ResultPath": "$.remediation",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "NotifyOnError"
+        }
+      ],
+      "Next": "NotifyAnalyst"
+    },
+
+    "WaitForHumanApproval": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish.waitForTaskToken",
+      "Parameters": {
+        "TopicArn": "${sns_topic_arn}",
+        "Subject": "Threat finding awaiting analyst approval",
+        "Message": {
+          "task_token.$": "$$.Task.Token",
+          "finding.$": "$",
+          "approve_url": "see analyst dashboard"
+        },
+        "MessageAttributes": {
+          "stage": {
+            "DataType": "String",
+            "StringValue": "approval-required"
+          }
+        }
+      },
+      "ResultPath": "$.approval",
+      "TimeoutSeconds": 3600,
+      "Catch": [
+        {
+          "ErrorEquals": ["States.Timeout"],
+          "ResultPath": "$.error",
+          "Next": "NotifyOnError"
+        },
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "ResultPath": "$.approval",
+          "Next": "NotifyAnalyst"
+        }
+      ],
+      "Next": "ApprovedRemediate"
+    },
+
+    "ApprovedRemediate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${remediate_lambda_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "remediation.$": "$.Payload"
+      },
+      "ResultPath": "$.remediation",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 5,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Next": "NotifyAnalyst"
+    },
+
+    "NotifyAnalyst": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${notify_lambda_arn}",
+        "Payload.$": "$"
+      },
+      "ResultSelector": {
+        "notification.$": "$.Payload"
+      },
+      "ResultPath": "$.notification",
+      "End": true
+    },
+
+    "NotifyOnError": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${notify_lambda_arn}",
+        "Payload": {
+          "stage": "error",
+          "input.$": "$"
+        }
+      },
+      "End": true
+    }
+  }
+}
