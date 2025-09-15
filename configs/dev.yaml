@@ -1,0 +1,18 @@
+# Dev overrides. Inherits from default.yaml.
+pipeline:
+  region: us-east-1
+  log_level: DEBUG
+  dynamodb_table: threat-findings-dev
+  sns_topic_name: threat-detection-alerts-dev
+  state_machine_name: threat-remediation-dev
+  bedrock:
+    enabled: true
+    model_id: anthropic.claude-3-haiku-20240307-v1:0
+  slack:
+    secret_name: dev/threat-pipeline/slack-webhook
+
+# In dev we let auto-remediation run more aggressively for testing.
+finding_types:
+  "Recon:EC2/Portscan":
+    auto_remediate: true
+    require_human_approval: false
