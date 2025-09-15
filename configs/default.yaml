@@ -1,0 +1,108 @@
+# Default config for the threat detection pipeline.
+# Per-finding-type knobs: notify, auto_remediate, require_human_approval, severity_floor.
+# severity_floor: minimum GuardDuty severity to act on (1.0 - 10.0).
+
+pipeline:
+  region: us-east-1
+  log_level: INFO
+  dynamodb_table: threat-findings
+  sns_topic_name: threat-detection-alerts
+  state_machine_name: threat-remediation
+  bedrock:
+    enabled: false
+    model_id: anthropic.claude-3-haiku-20240307-v1:0
+    max_tokens: 400
+    temperature: 0.2
+  slack:
+    secret_name: prod/threat-pipeline/slack-webhook
+    timeout_seconds: 5
+
+# Per-finding-type behaviour. Keys are GuardDuty finding "Type" prefixes.
+# The router matches by longest-prefix.
+finding_types:
+
+  "CryptoCurrency:EC2":
+    notify: true
+    auto_remediate: true
+    require_human_approval: false
+    severity_floor: 5.0
+    actions:
+      - isolate_instance
+      - snapshot_volumes
+    only_on_tags:
+      env: ["dev", "sandbox"]
+    runbook: runbooks/cryptomining.md
+
+  "Recon:EC2/Portscan":
+    notify: true
+    auto_remediate: true
+    require_human_approval: true
+    severity_floor: 4.0
+    actions:
+      - block_source_ip
+    runbook: runbooks/portscan.md
+
+  "UnauthorizedAccess:IAMUser":
+    notify: true
+    auto_remediate: false
+    require_human_approval: true
+    severity_floor: 3.0
+    actions:
+      - disable_iam_access_key
+    runbook: runbooks/iam_anomaly.md
+
+  "Exfiltration:S3":
+    notify: true
+    auto_remediate: false
+    require_human_approval: true
+    severity_floor: 5.0
+    actions:
+      - revoke_iam_session
+      - tag_bucket_for_review
+    runbook: runbooks/s3_exfil.md
+
+  "Exfiltration:IAMUser":
+    notify: true
+    auto_remediate: false
+    require_human_approval: true
+    severity_floor: 5.0
+    actions:
+      - revoke_iam_session
+    runbook: runbooks/iam_anomaly.md
+
+  "Trojan:EC2":
+    notify: true
+    auto_remediate: true
+    require_human_approval: true
+    severity_floor: 7.0
+    actions:
+      - isolate_instance
+      - snapshot_volumes
+    runbook: runbooks/malware.md
+
+  "Backdoor:EC2":
+    notify: true
+    auto_remediate: true
+    require_human_approval: true
+    severity_floor: 7.0
+    actions:
+      - isolate_instance
+    runbook: runbooks/malware.md
+
+  "CredentialAccess:IAMUser":
+    notify: true
+    auto_remediate: false
+    require_human_approval: true
+    severity_floor: 5.0
+    actions:
+      - disable_iam_access_key
+    runbook: runbooks/iam_anomaly.md
+
+# Catch-all default for anything not explicitly listed above.
+default:
+  notify: true
+  auto_remediate: false
+  require_human_approval: true
+  severity_floor: 4.0
+  actions: []
+  runbook: runbooks/unknown.md
