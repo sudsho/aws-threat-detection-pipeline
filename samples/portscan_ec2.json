@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "2.0",
+  "accountId": "111122223333",
+  "region": "us-east-1",
+  "id": "7a1b2c3d4e5f60718293a4b5c6d7e8f9",
+  "type": "Recon:EC2/Portscan",
+  "severity": 5.5,
+  "createdAt": "2025-09-15T10:41:03.000Z",
+  "updatedAt": "2025-09-15T10:41:03.000Z",
+  "title": "EC2 instance i-0abcdef1234567890 is performing outbound port scans.",
+  "description": "EC2 instance i-0abcdef1234567890 is scanning outbound to a public IP address.",
+  "resource": {
+    "resourceType": "Instance",
+    "instanceDetails": {
+      "instanceId": "i-0abcdef1234567890",
+      "instanceType": "t3.medium",
+      "tags": [
+        {"key": "env", "value": "sandbox"},
+        {"key": "owner", "value": "sec-lab@example.com"}
+      ]
+    }
+  },
+  "service": {
+    "action": {
+      "actionType": "NETWORK_CONNECTION",
+      "networkConnectionAction": {
+        "remoteIpDetails": {"ipAddressV4": "198.51.100.7"}
+      }
+    }
+  }
+}

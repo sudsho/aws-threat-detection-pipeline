@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "2.0",
+  "accountId": "111122223333",
+  "region": "us-east-1",
+  "id": "1a2b3c4d5e6f70819a0b1c2d3e4f5061",
+  "type": "Exfiltration:S3/AnomalousBehavior",
+  "severity": 7.0,
+  "createdAt": "2025-09-15T13:20:10.000Z",
+  "updatedAt": "2025-09-15T13:20:10.000Z",
+  "title": "Anomalous data retrieval from S3 bucket example-customer-data-bucket.",
+  "description": "An API commonly used to exfiltrate data was invoked against S3 bucket example-customer-data-bucket in an anomalous way.",
+  "resource": {
+    "resourceType": "S3Bucket",
+    "s3BucketDetails": [
+      {"name": "example-customer-data-bucket", "type": "Destination"}
+    ],
+    "accessKeyDetails": {
+      "userName": "ci-deploy-user",
+      "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+      "userType": "IAMUser"
+    }
+  },
+  "service": {
+    "action": {
+      "actionType": "AWS_API_CALL",
+      "awsApiCallAction": {
+        "api": "GetObject",
+        "serviceName": "s3.amazonaws.com",
+        "remoteIpDetails": {"ipAddressV4": "203.0.113.200"}
+      }
+    }
+  }
+}

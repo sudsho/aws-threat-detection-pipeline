@@ -100,31 +100,96 @@ what is still waiting on human review.
 |-- stepfunctions/
 |   |-- remediation.asl.json
 |-- src/local/             - run the pipeline locally without AWS
+|   |-- simulate.py        - CLI: one finding through all four handlers
+|   |-- sfn_runner.py      - offline interpreter for the remediation ASL
+|   |-- fakes.py           - in-memory boto3 fakes (no creds needed)
+|-- samples/               - bundled GuardDuty finding fixtures (JSON)
 |-- configs/default.yaml
 |-- analyst_dashboard/     - Streamlit findings dashboard
 |-- tests/
-|-- scripts/               - deploy.sh, smoke.sh, simulate_finding.sh
+|-- scripts/               - smoke.py (offline), deploy.sh, smoke.sh, simulate_finding.sh
 |-- ci/test.yml.example
 |-- runbooks/              - per-finding-type response playbooks
 |-- docs/architecture.md
 ```
 
-## Quick start
+## Quick start (runs offline)
+
+AWS cannot run in a laptop sandbox, so the whole pipeline logic runs locally
+with boto3 patched by in-memory fakes (`src/local/fakes.py`). No AWS account,
+credentials, network, or GPU needed. Only `boto3`, `pydantic`, and `pyyaml`
+have to be importable.
 
 ```bash
-# 1. install python deps
-pip install -r requirements.txt
+# one offline command runs everything:
+#   - parses + validates the Step Functions ASL
+#   - structurally validates the Terraform
+#   - runs the 4 Lambda handlers over bundled GuardDuty findings (samples/)
+#   - walks the state machine locally over sample findings
+#   - runs the local CLI simulate path
+make smoke          # or: python scripts/smoke.py
+```
 
-# 2. simulate a finding locally (no AWS needed)
-python -m src.local.simulate --type CryptoCurrency:EC2/BitcoinTool.B
+Real output (trimmed):
 
-# 3. run unit tests
-pytest tests/
+```
+[1/5] ASL parse + structure
+    ASL ok: StartAt=EnrichFinding, 7 states, all transitions resolve
 
-# 4. deploy with terraform (requires AWS creds + a tfstate backend)
+[2/5] Terraform structural validate
+    terraform ok: 11 files, 152 blocks, all braces balanced, core resources present
+
+[3/5] Handlers over bundled samples
+    cryptomining_ec2.json    CryptoCurrency:EC2/BitcoinTool.B!DNS
+        router=state-machine    auto_remediate=True human_approval=False
+        actions=['isolate_instance', 'snapshot_volumes'] sns_ok=True
+    iam_anomaly.json         UnauthorizedAccess:IAMUser/MaliciousIPCaller.Custom
+        router=state-machine    auto_remediate=False human_approval=True
+        actions=['disable_iam_access_key'] sns_ok=True
+    portscan_ec2.json        Recon:EC2/Portscan
+        router=state-machine    auto_remediate=True human_approval=True
+        actions=['block_source_ip'] sns_ok=True
+    s3_exfiltration.json     Exfiltration:S3/AnomalousBehavior
+        router=state-machine    auto_remediate=False human_approval=True
+        actions=['revoke_iam_session', 'tag_bucket_for_review'] sns_ok=True
+
+[4/5] Step Functions local walk
+    scenario iam_anomaly.json (UnauthorizedAccess:IAMUser/MaliciousIPCaller.Custom):
+  -> EnrichFinding [Task]
+  -> ChooseRemediation [Choice]
+  -> WaitForHumanApproval [Task]
+     (human approval simulated: auto-approved)
+  -> ApprovedRemediate [Task]
+  -> NotifyAnalyst [Task]
+
+[5/5] Local CLI simulate
+    src.local.simulate ran, all pipeline stages printed
+
+  PASS asl-parse
+  PASS terraform-validate
+  PASS handlers-over-4-samples
+  PASS state-machine-walk
+  PASS cli-simulate
+
+SMOKE PASSED
+```
+
+Run the individual pieces:
+
+```bash
+# unit tests (28 passing, boto3 mocked, no creds)
+python -m pytest tests/ -q
+
+# simulate one finding through the full pipeline and print each stage
+python -m src.local.simulate --type CryptoCurrency:EC2/BitcoinTool.B --severity 8.0
+```
+
+### Deploy for real (needs AWS)
+
+```bash
 cd terraform/
 terraform init
-terraform plan -var-file=env/dev.tfvars
+terraform plan  -var-file=env/dev.tfvars
 terraform apply -var-file=env/dev.tfvars
 ```
 
@@ -176,8 +241,16 @@ template.
 ## Testing
 
 `tests/` covers the routing logic, the enrichment Lambda (with mocked
-boto3), and each remediation handler. Smoke tests against a dev stack live
-in `scripts/smoke.sh` and run as the last step of the deploy script.
+boto3), each remediation handler, and the offline Step Functions runner
+(28 tests, all passing, no AWS creds). Run them with `python -m pytest
+tests/ -q`.
+
+`make smoke` (or `python scripts/smoke.py`) is the offline end-to-end check:
+it validates the ASL and Terraform, runs all four handlers over the bundled
+sample findings, walks the state machine locally, and runs the CLI simulate
+path. `scripts/smoke.sh` is the separate against-a-live-stack smoke (needs AWS
+creds) and runs as the last step of the deploy script; it is wired to
+`make smoke-aws`.
 
 ## License
 

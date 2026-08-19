@@ -14,7 +14,10 @@ import logging
 import os
 from typing import Any, Dict, List
 
-from common import actions as A
+try:
+    from .common import actions as A
+except ImportError:  # deployed as a flat Lambda zip
+    from common import actions as A
 
 LOG = logging.getLogger()
 LOG.setLevel(os.environ.get("LOG_LEVEL", "INFO"))

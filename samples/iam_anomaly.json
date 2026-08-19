@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "2.0",
+  "accountId": "111122223333",
+  "region": "us-east-1",
+  "id": "0f9e8d7c6b5a40312213141516171819",
+  "type": "UnauthorizedAccess:IAMUser/MaliciousIPCaller.Custom",
+  "severity": 6.5,
+  "createdAt": "2025-09-15T11:58:22.000Z",
+  "updatedAt": "2025-09-15T11:58:22.000Z",
+  "title": "API call from a known malicious IP address using ci-deploy-user credentials.",
+  "description": "An API was invoked from an IP on a custom threat list using credentials for IAM user ci-deploy-user.",
+  "resource": {
+    "resourceType": "AccessKey",
+    "accessKeyDetails": {
+      "userName": "ci-deploy-user",
+      "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+      "principalId": "AIDACKCEVSQ6C2EXAMPLE",
+      "userType": "IAMUser"
+    }
+  },
+  "service": {
+    "action": {
+      "actionType": "AWS_API_CALL",
+      "awsApiCallAction": {
+        "api": "PutObject",
+        "serviceName": "s3.amazonaws.com",
+        "remoteIpDetails": {"ipAddressV4": "203.0.113.200"}
+      }
+    }
+  }
+}

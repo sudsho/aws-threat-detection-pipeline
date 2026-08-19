@@ -21,9 +21,15 @@ from typing import Any, Dict
 
 import boto3
 
-from common.config import load_config
-from common.policy import resolve_policy
-from common.models import GuardDutyFinding
+try:
+    # importable as a package (local runner / tests: lambdas/ on sys.path)
+    from .common.config import load_config
+    from .common.policy import resolve_policy
+    from .common.models import GuardDutyFinding
+except ImportError:  # deployed as a flat Lambda zip (handler.py at zip root)
+    from common.config import load_config
+    from common.policy import resolve_policy
+    from common.models import GuardDutyFinding
 
 LOG = logging.getLogger()
 LOG.setLevel(os.environ.get("LOG_LEVEL", "INFO"))

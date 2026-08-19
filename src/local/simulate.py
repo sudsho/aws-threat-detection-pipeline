@@ -19,10 +19,13 @@ from typing import Any, Dict
 ROOT = Path(__file__).resolve().parents[2]
 LAMBDAS = ROOT / "lambdas"
 
-# Make the lambda handlers importable. In real life they each ship as their
-# own zip; for local testing we put each on the path one by one.
-for sub in ("finding_router", "enrich_finding", "auto_remediate", "analyst_notify"):
-    sys.path.insert(0, str(LAMBDAS / sub))
+# Make the lambda handlers importable as packages. In real life they each
+# ship as their own zip; for local testing we put lambdas/ on the path so
+# finding_router.handler / enrich_finding.handler / ... resolve, and each
+# handler's bundled common/ package is reached via package-relative import.
+for p in (str(LAMBDAS), str(ROOT)):
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 from .fixtures import build_finding  # noqa: E402
 from .fakes import patch_boto3  # noqa: E402
@@ -91,7 +94,17 @@ def main() -> int:
 
 
 def _build_sfn_payload(finding: Dict[str, Any]) -> Dict[str, Any]:
-    """Mirror what finding_router would push into Step Functions."""
+    """Mirror the payload finding_router pushes into Step Functions.
+
+    We resolve the same policy the router would (longest-prefix match against
+    the bundled config) so the enrich + remediate steps see the real action
+    list instead of an empty policy.
+    """
+    from finding_router.common.config import load_config  # type: ignore
+    from finding_router.common.policy import resolve_policy  # type: ignore
+
+    policy = resolve_policy(finding.get("type", ""), load_config())
+
     return {
         "finding_id": finding.get("id"),
         "type": finding.get("type"),
@@ -100,7 +113,7 @@ def _build_sfn_payload(finding: Dict[str, Any]) -> Dict[str, Any]:
         "account_id": finding.get("accountId"),
         "resource": _resource_from(finding),
         "raw": finding,
-        "policy": {},
+        "policy": policy.to_dict(),
     }
 
 

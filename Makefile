@@ -1,4 +1,4 @@
-.PHONY: install test lint package deploy plan smoke simulate dashboard clean
+.PHONY: install test lint package deploy plan smoke smoke-aws simulate dashboard clean
 
 PY ?= python
 TF ?= terraform
@@ -26,7 +26,12 @@ plan:
 deploy:
 	bash scripts/deploy.sh $(ENV)
 
+# Offline smoke: runs the whole pipeline logic locally, no AWS, no creds.
 smoke:
+	$(PY) scripts/smoke.py
+
+# Smoke against a real deployed stack (needs AWS creds + a deployed pipeline).
+smoke-aws:
 	bash scripts/smoke.sh $(ENV)
 
 simulate:

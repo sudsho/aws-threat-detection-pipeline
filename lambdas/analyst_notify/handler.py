@@ -14,9 +14,14 @@ from typing import Any, Dict
 
 import boto3
 
-from common.formatting import build_subject, build_text, build_slack_blocks
-from common.secrets import get_slack_webhook
-from common.http import post_json
+try:
+    from .common.formatting import build_subject, build_text, build_slack_blocks
+    from .common.secrets import get_slack_webhook
+    from .common.http import post_json
+except ImportError:  # deployed as a flat Lambda zip
+    from common.formatting import build_subject, build_text, build_slack_blocks
+    from common.secrets import get_slack_webhook
+    from common.http import post_json
 
 LOG = logging.getLogger()
 LOG.setLevel(os.environ.get("LOG_LEVEL", "INFO"))

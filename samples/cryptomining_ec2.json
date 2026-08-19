@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "2.0",
+  "accountId": "111122223333",
+  "region": "us-east-1",
+  "id": "5cb0b1e8f0a24d0e9b0c1a2b3c4d5e6f",
+  "type": "CryptoCurrency:EC2/BitcoinTool.B!DNS",
+  "severity": 8.0,
+  "createdAt": "2025-09-15T09:12:44.000Z",
+  "updatedAt": "2025-09-15T09:12:44.000Z",
+  "title": "EC2 instance i-0abcdef1234567890 is querying a domain associated with Bitcoin mining.",
+  "description": "EC2 instance i-0abcdef1234567890 is querying a domain name associated with cryptocurrency mining activity.",
+  "resource": {
+    "resourceType": "Instance",
+    "instanceDetails": {
+      "instanceId": "i-0abcdef1234567890",
+      "instanceType": "t3.medium",
+      "tags": [
+        {"key": "env", "value": "dev"},
+        {"key": "owner", "value": "platform-team@example.com"}
+      ]
+    }
+  },
+  "service": {
+    "action": {
+      "actionType": "DNS_REQUEST",
+      "dnsRequestAction": {"domain": "xmr-pool.example.net"}
+    }
+  }
+}

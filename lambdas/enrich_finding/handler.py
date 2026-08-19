@@ -18,7 +18,10 @@ from typing import Any, Dict, List
 import boto3
 from botocore.exceptions import ClientError
 
-from common.bedrock import build_summary
+try:
+    from .common.bedrock import build_summary
+except ImportError:  # deployed as a flat Lambda zip
+    from common.bedrock import build_summary
 
 LOG = logging.getLogger()
 LOG.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
